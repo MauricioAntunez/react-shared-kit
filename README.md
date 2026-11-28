@@ -43,7 +43,7 @@ so a list that does not change produces keys that do not change.
 
 ```ts
 resolveKeys([{ id: 'a' }, { id: 'b' }]); // ['a', 'b']
-resolveKeys(['x', 'x', 'y']);            // ['x', 'x#1', 'y']
+resolveKeys(['x', 'x', 'y']); // ['x', 'x#1', 'y']
 resolveKeys(items, (item) => item.slug); // custom accessor
 ```
 
@@ -55,8 +55,8 @@ object. Primitives return their own value.
 
 ```ts
 const a = { name: 'x' };
-stableKey(a) === stableKey(a);                          // true
-stableKey({ name: 'x' }) === stableKey({ name: 'x' });  // false — distinct objects
+stableKey(a) === stableKey(a); // true
+stableKey({ name: 'x' }) === stableKey({ name: 'x' }); // false — distinct objects
 ```
 
 **Keys are process-local.** They come from an in-memory counter, so they are not stable across
@@ -71,11 +71,17 @@ third, so those keys are order-dependent by necessity. Give such lists real ids.
 For crossing an API boundary: `snake_case` on the wire, `camelCase` in the app.
 
 ```ts
-import { camelCaseKeys, snakeCaseKeys, toCamelCase, toSnakeCase, capitalize } from '@uxr/react-shared-kit';
+import {
+  camelCaseKeys,
+  snakeCaseKeys,
+  toCamelCase,
+  toSnakeCase,
+  capitalize,
+} from '@uxr/react-shared-kit';
 
-toCamelCase('user_name');  // 'userName'
-toSnakeCase('userName');   // 'user_name'
-capitalize('hello');       // 'Hello'
+toCamelCase('user_name'); // 'userName'
+toSnakeCase('userName'); // 'user_name'
+capitalize('hello'); // 'Hello'
 
 camelCaseKeys({ user_name: 'a', nested: { inner_key: [{ deep_key: 1 }] } });
 // { userName: 'a', nested: { innerKey: [{ deepKey: 1 }] } }
@@ -108,8 +114,8 @@ import { periodToRange, resolvePeriodRange, toYmd, PERIODS } from '@uxr/react-sh
 
 // Ranges run Monday -> today. Below, "now" is 02:30 UTC on Sunday 2026-07-26,
 // which is still Saturday the 25th in Santiago — hence the different `to`.
-periodToRange('week');                 // { from: '2026-07-20', to: '2026-07-25' }  local
-periodToRange('week', { utc: true });  // { from: '2026-07-20', to: '2026-07-26' }  UTC
+periodToRange('week'); // { from: '2026-07-20', to: '2026-07-25' }  local
+periodToRange('week', { utc: true }); // { from: '2026-07-20', to: '2026-07-26' }  UTC
 
 // Handles the whole picker, including the user-supplied case:
 resolvePeriodRange(period, customFrom, customTo);
@@ -122,15 +128,15 @@ leave it off when a person reads it. Dates are emitted as `YYYY-MM-DD` strings, 
 module exists to avoid.
 
 `PERIODS` is a `const` array you can iterate to build the picker; `Period` is the union derived from
-it. `periodToRange` accepts only *preset* periods — `'custom'` is a compile error there, because it
+it. `periodToRange` accepts only _preset_ periods — `'custom'` is a compile error there, because it
 has no computable range. Use `resolvePeriodRange`, which takes the user's dates alongside the period.
 
 Pass `{ now }` to pin "today" — the option exists so week and month boundaries are testable, which is
 precisely where date bugs live.
 
 ```ts
-todayYmd({ utc: true });         // '2026-07-26'
-monthStartYmd();                 // '2026-07-01'
+todayYmd({ utc: true }); // '2026-07-26'
+monthStartYmd(); // '2026-07-01'
 toYmd(new Date(), { utc: true });
 ```
 
@@ -139,8 +145,8 @@ without a time suffix) or compact `YYYYMMDD`, and returns `''` when it matches n
 
 ```ts
 normalizeYmd('2026-07-26T02:00:00Z'); // '2026-07-26'
-normalizeYmd('20260726');             // '2026-07-26'
-normalizeYmd('not a date');           // ''
+normalizeYmd('20260726'); // '2026-07-26'
+normalizeYmd('not a date'); // ''
 ```
 
 It is **string surgery, not a timezone conversion** — the result is the date as written, wherever you
@@ -155,9 +161,9 @@ instead. The two disagree by a day near midnight, which is the bug this note exi
 import { isValidRut, formatRut } from '@uxr/react-shared-kit';
 
 isValidRut('12.345.678-5'); // true
-isValidRut('12345678-5');   // true — dots, hyphens and spaces are ignored
+isValidRut('12345678-5'); // true — dots, hyphens and spaces are ignored
 isValidRut('12.345.670-k'); // true — K accepted in either case
-formatRut('123456785');     // '12.345.678-5'
+formatRut('123456785'); // '12.345.678-5'
 ```
 
 Validation is the mod-11 check-digit algorithm: it proves the digits are internally consistent, **not
@@ -254,7 +260,7 @@ function Hero() {
 Four rules the module never bends:
 
 - **No upscaling.** A class's width ladder is truncated per image to `w <= master intrinsic
-  width`; srcset descriptors come from the *measured* output, never the requested width.
+  width`; srcset descriptors come from the _measured_ output, never the requested width.
 - **AVIF-first, unconditionally.** `<Picture>` always lists AVIF before WebP in the `<picture>`
   source order. A larger AVIF than its WebP sibling is reported by `optimizeImages`, never dropped.
 - **The ledger is content-addressed.** Re-encode decisions key on `sha256(bytes) + params`, never
@@ -275,10 +281,12 @@ the gate wholesale. A CI script that stops at `if (!result.ok)` will never see t
 ```ts
 const result = await verifyImages({ manifest, classes, sourceDir: 'public' });
 if (!result.ok) {
-  for (const issue of result.issues) console.error(`${issue.kind}: ${issue.path} — ${issue.detail}`);
+  for (const issue of result.issues)
+    console.error(`${issue.kind}: ${issue.path} — ${issue.detail}`);
   process.exit(1);
 }
-for (const file of result.ignored) console.warn(`not optimized (${file.reason}): ${file.publicPath}`);
+for (const file of result.ignored)
+  console.warn(`not optimized (${file.reason}): ${file.publicPath}`);
 ```
 
 `optimizeImages` reports the same set on its own `ignored`, plus `sourceDirMissing` and
@@ -302,12 +310,12 @@ import {
 } from '@uxr/react-shared-kit/perf';
 ```
 
-| Gate | Catches |
-|---|---|
-| `verifyHeaders` | Content-hashed assets served `max-age=0, must-revalidate`, so every repeat visit pays a revalidation round-trip. Also refuses `immutable` on any **unhashed** path — that is cache poisoning: the file changes, the URL does not, clients hold a stale copy for a year. |
-| `verifyCssBudget` | Render-blocking CSS over a per-document byte budget — and any stylesheet `href` that resolves to no file at all. |
-| `verifyFontChain` | **A font file imported via CSS at all** — a hard rule, not a budget: a face is clean only if the HTML itself reveals it (a `<link rel="preload" as="font" crossorigin>`, or the `@font-face` inlined in a `<style>` in the document). A face declared only in an external stylesheet fails, whether that's the render-blocking sheet itself or a nested `@import` — depth still appears in the message as diagnostic detail, but there is no depth that passes without one of those two shapes. |
-| `findDanglingClasses` | A CSS-Modules selector joining a class from one built file to a hashed name from another — compiles cleanly, matches no element anywhere. Dead bytes shipped and evaluated on every route that loads the chunk, **and** the rule's own intent silently isn't applying (one such rule cost a production element 465px of width). |
+| Gate                  | Catches                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verifyHeaders`       | Content-hashed assets served `max-age=0, must-revalidate`, so every repeat visit pays a revalidation round-trip. Also refuses `immutable` on any **unhashed** path — that is cache poisoning: the file changes, the URL does not, clients hold a stale copy for a year.                                                                                                                                                                                                                         |
+| `verifyCssBudget`     | Render-blocking CSS over a per-document byte budget — and any stylesheet `href` that resolves to no file at all.                                                                                                                                                                                                                                                                                                                                                                                |
+| `verifyFontChain`     | **A font file imported via CSS at all** — a hard rule, not a budget: a face is clean only if the HTML itself reveals it (a `<link rel="preload" as="font" crossorigin>`, or the `@font-face` inlined in a `<style>` in the document). A face declared only in an external stylesheet fails, whether that's the render-blocking sheet itself or a nested `@import` — depth still appears in the message as diagnostic detail, but there is no depth that passes without one of those two shapes. |
+| `findDanglingClasses` | A CSS-Modules selector joining a class from one built file to a hashed name from another — compiles cleanly, matches no element anywhere. Dead bytes shipped and evaluated on every route that loads the chunk, **and** the rule's own intent silently isn't applying (one such rule cost a production element 465px of width).                                                                                                                                                                 |
 
 Each returns `{ ok, problems }`. They never log and never call `process.exit` — your wrapper owns
 presentation and exit codes, the same contract as `/check`.
@@ -343,14 +351,14 @@ An earlier version of this gate measured `@import` depth starting from the rende
 stylesheet, so a font declared directly in that sheet — zero `@import`s at all — scored depth 0 and
 passed. That is the wrong frame of reference: the browser's preload scanner reads the **document**,
 not any CSS file, so a font whose only declaration lives in a stylesheet is undiscoverable until
-that stylesheet is fetched *and* parsed, `@import` or not. `verifyFontChain` now needs `htmlFiles`
+that stylesheet is fetched _and_ parsed, `@import` or not. `verifyFontChain` now needs `htmlFiles`
 so it can check the two shapes that actually make a font document-discoverable — a font-preload
 link or an inlined `@font-face` — and treats everything else as a defect, at any depth. There is no
 `maxChainDepth` option to raise instead: **a font file must never be imported via CSS** is a hard
 rule, not a threshold a consumer can tune past.
 
 When a `deep-font` finding fires, prefer **inlining** the `@font-face` block in the document head
-over adding a preload: inlining gets the browser discovering the font at HTML parse time *and*
+over adding a preload: inlining gets the browser discovering the font at HTML parse time _and_
 still only downloads the face lazily, once a glyph actually needs it, while a preload forces an
 unconditional download the moment the tag is seen. **Do not preload every face as a blanket fix** —
 a page with several faces on the critical path would trade a discovery delay for a bandwidth cost
