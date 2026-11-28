@@ -206,3 +206,36 @@ describe('verifyImageTree', () => {
     expect(result.issues.some((i) => i.kind === 'master-missing')).toBe(false);
   });
 });
+
+describe('verifyImageTree — co-located layout (outputDir === mastersDir)', () => {
+  beforeEach(() => {
+    output = masters; // plantEntry now writes master and rungs into the same directory
+  });
+
+  it('passes a declared rung-shaped master beside its own rungs (root and nested)', () => {
+    const flat = plantEntry('/x-1205717.jpg', [320, 640]);
+    const nested = plantEntry('/2023/04/y-5668837.jpg', [320, 640]);
+    const manifest: ImageManifest = {
+      '/x-1205717.jpg': { w: 800, h: 600, class: 'hero', ...flat },
+      '/2023/04/y-5668837.jpg': { w: 800, h: 600, class: 'hero', ...nested },
+    };
+    const result = verifyImageTree({ manifest, outputDir: masters, mastersDir: masters });
+    expect(result).toEqual({ ok: true, issues: [], filesChecked: expect.any(Number) });
+  });
+
+  it('still fires orphan-rung for a true orphan rung beside a declared master', () => {
+    const manifest = manifestOf('/hero.jpg', [320, 640]);
+    writeFileSync(join(masters, 'x-640.avif'), BYTES);
+    const result = verifyImageTree({ manifest, outputDir: masters, mastersDir: masters });
+    expect(result.ok).toBe(false);
+    expect(result.issues.map((i) => [i.kind, i.path])).toEqual([['orphan-rung', '/x-640.avif']]);
+  });
+
+  it('still fires orphan-rung for a rung-shaped file that is neither a key nor a declared rung', () => {
+    const manifest = manifestOf('/hero.jpg', [320, 640]);
+    writeFileSync(join(masters, 'y-1205717.jpg'), BYTES);
+    const result = verifyImageTree({ manifest, outputDir: masters, mastersDir: masters });
+    expect(result.ok).toBe(false);
+    expect(result.issues.map((i) => [i.kind, i.path])).toEqual([['orphan-rung', '/y-1205717.jpg']]);
+  });
+});
