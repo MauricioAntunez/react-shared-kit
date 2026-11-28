@@ -65,6 +65,11 @@ function isValidKey(key: string): boolean {
   return key.startsWith('/') && !key.includes('..');
 }
 
+/** Valid manifest keys: the master identities. Shared by both disk->manifest checks. */
+function validKeySet(manifest: ImageManifest): Set<string> {
+  return new Set(Object.keys(manifest).filter(isValidKey));
+}
+
 function checkKeySanity(key: string, issues: TreeIssue[]): boolean {
   if (isValidKey(key)) return true;
   issues.push({
@@ -255,6 +260,10 @@ function expectedRungFilesByDir(
  * (`RUNG_FILE_RE`, the canonical pattern from `scanfs.ts` — never respelled here) but that no
  * manifest entry declares. A non-matching filename is not ours to judge and is ignored, matching
  * `scanfs`'s own contract for anything outside its two closed patterns.
+ *
+ * A file whose directory-relative path is a manifest key is a declared master, never an orphan
+ * rung: masters may sit beside their rungs (`outputDir === mastersDir`, the layout
+ * `optimizeImages` writes) and may themselves end in `-<digits>` (`form-1583.jpg`).
  */
 function checkOrphanRungs(
   manifest: ImageManifest,
@@ -263,6 +272,7 @@ function checkOrphanRungs(
   issues: TreeIssue[],
 ): void {
   const expectedByDir = expectedRungFilesByDir(manifest, formats);
+  const knownKeys = validKeySet(manifest);
   for (const [dir, expected] of expectedByDir) {
     const absDir = join(outputDir, dir);
     let names: string[];
@@ -272,11 +282,12 @@ function checkOrphanRungs(
       continue; // absence of the dir itself is already reported per-entry as missing-file
     }
     for (const name of names) {
-      if (!RUNG_FILE_RE.test(name) || expected.has(name)) continue;
+      const relPath = `${dir}/${name}`.replace(/\/{2,}/g, '/');
+      if (!RUNG_FILE_RE.test(name) || expected.has(name) || knownKeys.has(relPath)) continue;
       const impliedMaster = rungMasterOf(name);
       issues.push({
         kind: 'orphan-rung',
-        path: `${dir}/${name}`.replace(/\/{2,}/g, '/'),
+        path: relPath,
         detail:
           `"${name}" in "${absDir}" matches the rung filename pattern` +
           (impliedMaster !== undefined ? ` (implies master "${impliedMaster}")` : '') +
@@ -306,7 +317,7 @@ function checkMastersNotInManifest(
   mastersDir: string,
   issues: TreeIssue[],
 ): void {
-  const knownKeys = new Set(Object.keys(manifest).filter(isValidKey));
+  const knownKeys = validKeySet(manifest);
   for (const relPath of walkRelative(mastersDir, mastersDir)) {
     const name = relPath.slice(relPath.lastIndexOf('/') + 1);
     if (RUNG_FILE_RE.test(name)) continue;
